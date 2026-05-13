@@ -23,19 +23,25 @@ mdoc --list-highlight-styles
 
 The output embeds its CSS and does not need external stylesheets, JavaScript, or a server.
 
-## Themes
-
-Available themes are:
-
-- `dark`
-- `light`
-- `paper`
-
 ## Markdown
 
 GitHub-flavored markdown basics is supported, including tables, task lists, strikethrough, and automatic heading IDs.
 
 Fenced code blocks are syntax highlighted by default when they include a language label.
+
+## Themes
+
+Available themes are:
+
+- `light`
+- `dark`
+- `paper`
+
+<img width="2081" height="983" alt="light" src="https://github.com/user-attachments/assets/4ca02eca-0c2a-46b6-b986-c66162ee9b23" />
+
+<img width="2081" height="983" alt="dark" src="https://github.com/user-attachments/assets/906221a7-282a-483c-95d4-735bcad90f1c" />
+
+<img width="2081" height="983" alt="paper" src="https://github.com/user-attachments/assets/dc8e44a1-7914-4b70-847e-c4242f9f877e" />
 
 ---
 
