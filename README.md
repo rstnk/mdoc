@@ -49,8 +49,11 @@ Available themes are:
 
 ```bash
 make help
+make run ARGS="notes.md --theme dark"
 make test
 make lint
+make fmt
+make modernize
 make build
 make build VERSION=0.1.0
 make install

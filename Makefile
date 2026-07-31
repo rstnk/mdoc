@@ -13,6 +13,10 @@ build: ## Build the project
 	@mkdir -p $(BIN_DIR)
 	go build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/$(PROJECT) ./cmd/mdoc
 
+.PHONY: run
+run: ## Run the CLI from source (make run ARGS="notes.md --theme dark")
+	go run ./cmd/mdoc $(ARGS)
+
 .PHONY: version
 version: ## Show the version used for builds
 	@echo $(VERSION)
@@ -28,6 +32,10 @@ lint: ## Run static checks
 .PHONY: fmt
 fmt: ## Format Go files
 	go fmt ./...
+
+.PHONY: modernize
+modernize: ## Apply Go modernization fixes
+	go fix ./...
 
 .PHONY: tidy
 tidy: ## Tidy Go modules
