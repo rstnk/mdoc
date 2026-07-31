@@ -6,13 +6,14 @@ import (
 	"html"
 	"html/template"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/yuin/goldmark"
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
+	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/text"
 
 	"mdoc/internal/highlight"
 	"mdoc/internal/theme"
@@ -48,18 +49,20 @@ func MarkdownToHTML(markdown []byte, opts Options) ([]byte, error) {
 		))
 	}
 
-	var body bytes.Buffer
 	md := goldmark.New(
 		goldmark.WithExtensions(extensions...),
 		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
 	)
-	if err := md.Convert(markdown, &body); err != nil {
+	doc := md.Parser().Parse(text.NewReader(markdown))
+
+	var body bytes.Buffer
+	if err := md.Renderer().Render(&body, markdown, doc); err != nil {
 		return nil, fmt.Errorf("rendering markdown: %w", err)
 	}
 
 	title := opts.Title
 	if title == "" {
-		title = inferTitle(markdown, opts.SourceName)
+		title = inferTitle(doc, markdown, opts.SourceName)
 	}
 
 	data := documentData{
@@ -103,12 +106,23 @@ var documentTemplate = template.Must(template.New("document").Parse(`<!doctype h
 </html>
 `))
 
-var headingRE = regexp.MustCompile(`(?m)^#\s+(.+?)\s*#*\s*$`)
-
-func inferTitle(markdown []byte, sourceName string) string {
-	match := headingRE.FindSubmatch(markdown)
-	if len(match) == 2 {
-		return html.UnescapeString(strings.TrimSpace(string(match[1])))
+// inferTitle uses the first top-level heading in the document, falling back
+// to the source file name so headings inside code fences or quotes (which a
+// text-based scan could mistake for titles) are never picked up.
+func inferTitle(doc ast.Node, source []byte, sourceName string) string {
+	var heading string
+	ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		if h, ok := n.(*ast.Heading); ok && h.Level == 1 {
+			heading = strings.TrimSpace(html.UnescapeString(string(headingText(h, source))))
+			return ast.WalkStop, nil
+		}
+		return ast.WalkContinue, nil
+	})
+	if heading != "" {
+		return heading
 	}
 	if sourceName != "" {
 		base := filepath.Base(sourceName)
@@ -116,4 +130,19 @@ func inferTitle(markdown []byte, sourceName string) string {
 		return strings.TrimSuffix(base, ext)
 	}
 	return "Document"
+}
+
+func headingText(n ast.Node, source []byte) []byte {
+	var buf bytes.Buffer
+	for c := n.FirstChild(); c != nil; c = c.NextSibling() {
+		switch v := c.(type) {
+		case *ast.Text:
+			buf.Write(v.Segment.Value(source))
+		case *ast.String:
+			buf.Write(v.Value)
+		default:
+			buf.Write(headingText(c, source))
+		}
+	}
+	return buf.Bytes()
 }

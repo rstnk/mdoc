@@ -103,6 +103,26 @@ func TestMarkdownToHTMLFallsBackToSourceNameForTitle(t *testing.T) {
 	assertContains(t, got, "<title>field-notes</title>")
 }
 
+func TestMarkdownToHTMLIgnoresHeadingLikeTextInsideCodeFence(t *testing.T) {
+	got, err := MarkdownToHTML([]byte("```python\n# not a real heading\nprint(1)\n```\n"), Options{
+		SourceName: "script.md",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertContains(t, got, "<title>script</title>")
+}
+
+func TestMarkdownToHTMLSupportsSetextHeadingAsTitle(t *testing.T) {
+	got, err := MarkdownToHTML([]byte("Notes\n=====\n\nHello.\n"), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertContains(t, got, "<title>Notes</title>")
+}
+
 func assertContains(t *testing.T, got []byte, want string) {
 	t.Helper()
 	if !bytes.Contains(got, []byte(want)) {

@@ -59,6 +59,13 @@ func Names() []string {
 }
 
 const baseCSS = `
+:root {
+	--content-width: 980px;
+	--page-padding: 2rem;
+	--text-size: 15px;
+	--line-height: 1.45;
+	--font-heading: var(--font-body);
+}
 *, *::before, *::after { box-sizing: border-box; }
 html { color-scheme: var(--color-scheme); }
 body {
@@ -162,12 +169,7 @@ const lightCSS = baseCSS + `
 	--table-border: #d9e2ec;
 	--table-head: #f0f4f8;
 	--table-stripe: #f7f9fb;
-	--content-width: 980px;
-	--page-padding: 2rem;
-	--text-size: 15px;
-	--line-height: 1.45;
 	--font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-	--font-heading: var(--font-body);
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 `
@@ -190,12 +192,7 @@ const darkCSS = baseCSS + `
 	--table-border: #333333;
 	--table-head: #1f1f1f;
 	--table-stripe: #171717;
-	--content-width: 980px;
-	--page-padding: 2rem;
-	--text-size: 15px;
-	--line-height: 1.45;
 	--font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-	--font-heading: var(--font-body);
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 `
@@ -218,12 +215,7 @@ const paperCSS = baseCSS + `
 	--table-border: #d1cfc5;
 	--table-head: #f0eee6;
 	--table-stripe: #ffffff;
-	--content-width: 980px;
-	--page-padding: 2rem;
-	--text-size: 15px;
-	--line-height: 1.45;
 	--font-body: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
-	--font-heading: var(--font-body);
 	--font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 }
 a {
