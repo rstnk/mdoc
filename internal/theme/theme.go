@@ -144,10 +144,31 @@ input[type="checkbox"] { margin-right: 0.45em; }
 	margin-top: 3rem;
 	padding-top: 1rem;
 }
+`
+
+const printCSS = `
 @media print {
-	body { background: white; color: black; }
+	:root {
+		--color-scheme: light;
+		--bg: #ffffff;
+		--fg: #000000;
+		--heading: #000000;
+		--muted: #333333;
+		--rule: #bbbbbb;
+		--link: #000000;
+		--link-hover: #000000;
+		--quote-border: #777777;
+		--code-bg: #ffffff;
+		--code-border: #bbbbbb;
+		--pre-bg: #ffffff;
+		--pre-border: #bbbbbb;
+		--table-border: #bbbbbb;
+		--table-head: #eeeeee;
+		--table-stripe: #f8f8f8;
+	}
 	.mdoc { width: auto; max-width: none; padding: 0; }
-	a { color: black; }
+	pre, pre span, pre code { background: transparent !important; color: #000000 !important; }
+	blockquote { color: #333333; }
 }
 `
 
@@ -172,7 +193,7 @@ const lightCSS = baseCSS + `
 	--font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-`
+` + printCSS
 
 const darkCSS = baseCSS + `
 :root {
@@ -195,7 +216,7 @@ const darkCSS = baseCSS + `
 	--font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-`
+` + printCSS
 
 const paperCSS = baseCSS + `
 :root {
@@ -203,9 +224,9 @@ const paperCSS = baseCSS + `
 	--bg: #faf9f5;
 	--fg: #141413;
 	--heading: #141413;
-	--muted: #87867f;
+	--muted: #67665f;
 	--rule: #d1cfc5;
-	--link: #d97757;
+	--link: #a34d32;
 	--link-hover: #9f472c;
 	--quote-border: #d97757;
 	--code-bg: #f0eee6;
@@ -231,4 +252,4 @@ blockquote {
 img {
 	border-radius: 8px;
 }
-`
+` + printCSS

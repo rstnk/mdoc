@@ -12,6 +12,10 @@ Flags can be placed before or after the input path.
 mdoc notes.md
 mdoc notes.md -o -  # stdout 
 mdoc notes.md -o notes.html
+mdoc notes.md --force  # replace an existing output file
+mdoc notes.md --embed-images
+cat notes.md | mdoc -
+cat notes.md | mdoc - -o notes.html
 mdoc notes.md --title "Field Notes"
 mdoc notes.md --theme dark --highlight-style dracula
 mdoc notes.md --no-highlight
@@ -22,6 +26,14 @@ mdoc --list-highlight-styles
 ```
 
 The output embeds its CSS and does not need external stylesheets, JavaScript, or a server.
+
+By default, file input writes an adjacent `.html` file, while `-` reads stdin and writes to stdout unless `-o` is specified. Existing output files are protected unless `--force` is supplied. An input file cannot be overwritten, even with `--force`. Output files are published from a temporary file in the destination directory (owner-readable/writable by default); new files are published without overwriting an existing path (the destination filesystem must support hard links).
+
+### Images
+
+By default, image URLs are preserved. Use `--embed-images` to embed relative local PNG, JPEG, GIF, and WebP images as data URLs. Paths are resolved relative to the Markdown file, or the current directory when reading stdin. Missing, unsupported, or oversized local images (over 10 MiB each) produce an error. Remote and root-relative URLs are kept as-is, so they may still require external resources.
+
+Only use `--embed-images` with trusted Markdown: referenced local images, including paths outside the document directory, may be included in the generated HTML.
 
 ## Markdown
 
