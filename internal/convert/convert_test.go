@@ -143,3 +143,32 @@ func assertErrorContains(t *testing.T, err error, want string) {
 		t.Fatalf("expected error %q to contain %q", err, want)
 	}
 }
+
+func TestMarkdownToHTMLIgnoresNestedHeadingTitles(t *testing.T) {
+	for _, source := range []string{
+		"> # Quoted heading\n\n# Actual title\n",
+		"- # List heading\n\n# Actual title\n",
+	} {
+		got, err := MarkdownToHTML([]byte(source), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertContains(t, got, "<title>Actual title</title>")
+	}
+}
+
+func TestMarkdownToHTMLUsesFilenameWhenOnlyNestedHeadings(t *testing.T) {
+	got, err := MarkdownToHTML([]byte("> # Quoted heading\n"), Options{SourceName: "notes.md"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertContains(t, got, "<title>notes</title>")
+}
+
+func TestMarkdownToHTMLExplicitTitleTakesPrecedence(t *testing.T) {
+	got, err := MarkdownToHTML([]byte("# Actual title\n"), Options{Title: "Custom & title"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertContains(t, got, "<title>Custom &amp; title</title>")
+}

@@ -73,3 +73,23 @@ func TestGetUnknownTheme(t *testing.T) {
 		t.Fatal("expected error for unknown theme")
 	}
 }
+
+func TestPrintPaletteOverridesTheme(t *testing.T) {
+	for _, name := range Names() {
+		t.Run(name, func(t *testing.T) {
+			selected, err := Get(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, print, ok := strings.Cut(selected.CSS, "@media print")
+			if !ok {
+				t.Fatal("missing print stylesheet")
+			}
+			for _, want := range []string{"--color-scheme: light", "--bg: #ffffff", "--heading: #000000", "--fg: #000000"} {
+				if !strings.Contains(print, want) {
+					t.Errorf("print stylesheet missing %q", want)
+				}
+			}
+		})
+	}
+}

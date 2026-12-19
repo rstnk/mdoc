@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -16,13 +17,13 @@ import (
 var version = "dev"
 
 func main() {
-	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
+	if err := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string, stdout, stderr io.Writer) error {
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("mdoc", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 
@@ -34,8 +35,10 @@ func run(args []string, stdout, stderr io.Writer) error {
 	var listThemes bool
 	var noHighlight bool
 	var showVersion bool
+	var force bool
+	var embedImages bool
 
-	fs.StringVar(&output, "o", "", "output HTML file")
+	fs.StringVar(&output, "o", "", "output HTML file (use - for stdout)")
 	fs.StringVar(&themeName, "theme", theme.Default().Name, "theme name")
 	fs.StringVar(&title, "title", "", "document title")
 	fs.StringVar(&highlightStyle, "highlight-style", "", "syntax highlighting style")
@@ -43,30 +46,39 @@ func run(args []string, stdout, stderr io.Writer) error {
 	fs.BoolVar(&listThemes, "list-themes", false, "list available themes")
 	fs.BoolVar(&noHighlight, "no-highlight", false, "disable syntax highlighting")
 	fs.BoolVar(&showVersion, "version", false, "print version")
+	fs.BoolVar(&force, "force", false, "replace an existing output file")
+	fs.BoolVar(&embedImages, "embed-images", false, "embed relative local images (trusted Markdown only)")
 
 	if err := fs.Parse(normalizeArgs(args)); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
 		return err
 	}
 
 	if showVersion {
-		fmt.Fprintf(stdout, "mdoc %s\n", version)
-		return nil
+		_, err := fmt.Fprintf(stdout, "mdoc %s\n", version)
+		return err
 	}
 	if listThemes {
 		for _, name := range theme.Names() {
-			fmt.Fprintln(stdout, name)
+			if _, err := fmt.Fprintln(stdout, name); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
 	if listHighlightStyles {
 		for _, name := range highlight.StyleNames() {
-			fmt.Fprintln(stdout, name)
+			if _, err := fmt.Fprintln(stdout, name); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
 
 	if fs.NArg() != 1 {
-		return fmt.Errorf("usage: mdoc [options] input.md")
+		return fmt.Errorf("usage: mdoc [options] input.md (or - for stdin)")
 	}
 
 	input := fs.Arg(0)
@@ -75,33 +87,39 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 
-	source, err := os.ReadFile(input)
+	source, sourceInfo, err := readInput(input, stdin)
 	if err != nil {
-		return fmt.Errorf("reading %s: %w", input, err)
+		return err
+	}
+	sourceName := input
+	if input == "-" {
+		sourceName = ""
 	}
 
 	rendered, err := convert.MarkdownToHTML(source, convert.Options{
-		SourceName:       input,
+		SourceName:       sourceName,
 		Title:            title,
 		Theme:            selected,
 		DisableHighlight: noHighlight,
 		HighlightStyle:   highlightStyle,
+		EmbedImages:      embedImages,
 	})
 	if err != nil {
 		return err
 	}
 
 	if output == "" {
-		output = defaultOutputPath(input)
+		if input == "-" {
+			output = "-"
+		} else {
+			output = defaultOutputPath(input)
+		}
 	}
 	if output == "-" {
 		_, err := stdout.Write(rendered)
 		return err
 	}
-	if err := os.WriteFile(output, rendered, 0o644); err != nil {
-		return fmt.Errorf("writing %s: %w", output, err)
-	}
-	return nil
+	return writeOutput(output, rendered, sourceInfo, force)
 }
 
 func defaultOutputPath(input string) string {
@@ -119,6 +137,7 @@ func normalizeArgs(args []string) []string {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		if arg == "--" {
+			flags = append(flags, "--")
 			positionals = append(positionals, args[i+1:]...)
 			break
 		}

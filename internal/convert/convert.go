@@ -25,6 +25,7 @@ type Options struct {
 	Theme            theme.Theme
 	DisableHighlight bool
 	HighlightStyle   string
+	EmbedImages      bool
 }
 
 func MarkdownToHTML(markdown []byte, opts Options) ([]byte, error) {
@@ -54,6 +55,11 @@ func MarkdownToHTML(markdown []byte, opts Options) ([]byte, error) {
 		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
 	)
 	doc := md.Parser().Parse(text.NewReader(markdown))
+	if opts.EmbedImages {
+		if err := embedImages(doc, filepath.Dir(opts.SourceName)); err != nil {
+			return nil, err
+		}
+	}
 
 	var body bytes.Buffer
 	if err := md.Renderer().Render(&body, markdown, doc); err != nil {
@@ -110,19 +116,13 @@ var documentTemplate = template.Must(template.New("document").Parse(`<!doctype h
 // to the source file name so headings inside code fences or quotes (which a
 // text-based scan could mistake for titles) are never picked up.
 func inferTitle(doc ast.Node, source []byte, sourceName string) string {
-	var heading string
-	ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		if !entering {
-			return ast.WalkContinue, nil
-		}
+	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		if h, ok := n.(*ast.Heading); ok && h.Level == 1 {
-			heading = strings.TrimSpace(html.UnescapeString(string(headingText(h, source))))
-			return ast.WalkStop, nil
+			heading := strings.TrimSpace(html.UnescapeString(string(headingText(h, source))))
+			if heading != "" {
+				return heading
+			}
 		}
-		return ast.WalkContinue, nil
-	})
-	if heading != "" {
-		return heading
 	}
 	if sourceName != "" {
 		base := filepath.Base(sourceName)
